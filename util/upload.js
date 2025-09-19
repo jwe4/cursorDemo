@@ -7,8 +7,8 @@ import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Ensure uploads directory exists
-const uploadsDir = path.resolve(__dirname, '../uploads/events');
+// Ensure .@public/images directory exists
+const uploadsDir = path.resolve(__dirname, '../.@public/images');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -124,7 +124,7 @@ const getImageUrl = (req, filename) => {
   if (!filename) return null;
   const protocol = req.protocol;
   const host = req.get('host');
-  return `${protocol}://${host}/uploads/events/${filename}`;
+  return `${protocol}://${host}/public/images/${filename}`;
 };
 
 // Middleware to serve uploaded images

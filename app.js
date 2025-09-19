@@ -42,7 +42,7 @@ app.use('/events', eventsRoutes);
 app.use('/registrations', registrationsRoutes); // Registration routes mounted at /registrations
 
 // Serve uploaded images
-app.get('/uploads/events/:filename', serveUploads);
+app.get('/public/images/:filename', serveUploads);
 
 // Health check endpoint
 app.get('/', (req, res) => {
