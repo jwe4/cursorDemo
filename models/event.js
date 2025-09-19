@@ -71,6 +71,7 @@ const initializeEventsTable = async () => {
  * @param {string} eventData.description - Event description
  * @param {string} eventData.address - Event address
  * @param {string} eventData.date - Event date (ISO string or valid date format)
+ * @param {string} eventData.imageFilename - Optional image filename
  * @param {number} userId - ID of the user creating the event
  * @returns {Object} Created event object
  */
@@ -93,13 +94,14 @@ const createEvent = async (eventData, userId) => {
     
     // Insert event into database
     const result = await db.run(
-      `INSERT INTO events (title, description, address, date, user_id, created_at, updated_at) 
-       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+      `INSERT INTO events (title, description, address, date, image_filename, user_id, created_at, updated_at) 
+       VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       [
         eventData.title.trim(),
         eventData.description.trim(),
         eventData.address.trim(),
         eventDate,
+        eventData.imageFilename || null,
         userId
       ]
     );
@@ -237,6 +239,7 @@ const editEvent = async (eventId, updateData, userId) => {
     if (updateData.description !== undefined) fieldsToUpdate.description = updateData.description;
     if (updateData.address !== undefined) fieldsToUpdate.address = updateData.address;
     if (updateData.date !== undefined) fieldsToUpdate.date = updateData.date;
+    if (updateData.imageFilename !== undefined) fieldsToUpdate.image_filename = updateData.imageFilename;
     
     if (Object.keys(fieldsToUpdate).length === 0) {
       throw new Error('No valid fields to update');
@@ -256,6 +259,8 @@ const editEvent = async (eventId, updateData, userId) => {
       updates.push(`${key} = ?`);
       if (key === 'date') {
         values.push(new Date(value).toISOString());
+      } else if (key === 'image_filename') {
+        values.push(value); // Allow null values for image removal
       } else {
         values.push(typeof value === 'string' ? value.trim() : value);
       }

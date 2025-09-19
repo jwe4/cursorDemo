@@ -8,6 +8,7 @@ import {
   getEventsCount,
   searchEvents
 } from '../models/event.js';
+import { deleteUploadedFile, getImageUrl } from '../util/upload.js';
 
 /**
  * Create a new event
@@ -78,18 +79,27 @@ const createEventController = async (req, res) => {
       });
     }
     
+    // Get uploaded image filename if present
+    const imageFilename = req.file ? req.file.filename : null;
+    
     // Create the event
     const newEvent = await createEvent(
-      { title, description, address, date },
+      { title, description, address, date, imageFilename },
       req.user.id
     );
+    
+    // Add image URL to response if image was uploaded
+    const eventWithImageUrl = {
+      ...newEvent,
+      imageUrl: imageFilename ? getImageUrl(req, imageFilename) : null
+    };
     
     // Return success response
     res.status(201).json({
       success: true,
       message: 'Event created successfully',
       data: {
-        event: newEvent
+        event: eventWithImageUrl
       }
     });
     
@@ -172,12 +182,18 @@ const getAllEventsController = async (req, res) => {
       totalCount = await getEventsCount(userId ? parseInt(userId) : null);
     }
     
+    // Add image URLs to events
+    const eventsWithImageUrls = events.map(event => ({
+      ...event,
+      imageUrl: event.image_filename ? getImageUrl(req, event.image_filename) : null
+    }));
+    
     // Return success response
     res.status(200).json({
       success: true,
       message: 'Events retrieved successfully',
       data: {
-        events: events,
+        events: eventsWithImageUrls,
         pagination: {
           total: totalCount,
           count: events.length,
@@ -227,12 +243,18 @@ const getEventByIdController = async (req, res) => {
       });
     }
     
+    // Add image URL to response if event has an image
+    const eventWithImageUrl = {
+      ...event,
+      imageUrl: event.image_filename ? getImageUrl(req, event.image_filename) : null
+    };
+    
     // Return success response
     res.status(200).json({
       success: true,
       message: 'Event retrieved successfully',
       data: {
-        event: event
+        event: eventWithImageUrl
       }
     });
     
@@ -334,15 +356,35 @@ const editEventController = async (req, res) => {
       }
     }
     
+    // Handle image upload if present
+    if (req.file) {
+      updateData.imageFilename = req.file.filename;
+    }
+    
+    // Get existing event to check for old image
+    const existingEvent = await getEventById(eventId);
+    const oldImageFilename = existingEvent ? existingEvent.image_filename : null;
+    
     // Update the event
     const updatedEvent = await editEvent(eventId, updateData, req.user.id);
+    
+    // Delete old image if a new one was uploaded
+    if (req.file && oldImageFilename && oldImageFilename !== req.file.filename) {
+      deleteUploadedFile(oldImageFilename);
+    }
+    
+    // Add image URL to response
+    const eventWithImageUrl = {
+      ...updatedEvent,
+      imageUrl: updatedEvent.image_filename ? getImageUrl(req, updatedEvent.image_filename) : null
+    };
     
     // Return success response
     res.status(200).json({
       success: true,
       message: 'Event updated successfully',
       data: {
-        event: updatedEvent
+        event: eventWithImageUrl
       }
     });
     
@@ -410,8 +452,17 @@ const deleteEventController = async (req, res) => {
       });
     }
     
+    // Get event before deletion to clean up image
+    const eventToDelete = await getEventById(eventId);
+    const imageFilename = eventToDelete ? eventToDelete.image_filename : null;
+    
     // Delete the event
     await deleteEvent(eventId, req.user.id);
+    
+    // Clean up associated image file
+    if (imageFilename) {
+      deleteUploadedFile(imageFilename);
+    }
     
     // Return success response
     res.status(200).json({
@@ -478,12 +529,18 @@ const getMyEventsController = async (req, res) => {
     const events = await getAllEvents(req.user.id, options);
     const totalCount = await getEventsCount(req.user.id);
     
+    // Add image URLs to events
+    const eventsWithImageUrls = events.map(event => ({
+      ...event,
+      imageUrl: event.image_filename ? getImageUrl(req, event.image_filename) : null
+    }));
+    
     // Return success response
     res.status(200).json({
       success: true,
       message: 'Your events retrieved successfully',
       data: {
-        events: events,
+        events: eventsWithImageUrls,
         pagination: {
           total: totalCount,
           count: events.length,

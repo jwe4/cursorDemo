@@ -71,6 +71,7 @@ const createEventsTable = async () => {
         description TEXT NOT NULL,
         address TEXT NOT NULL,
         date DATETIME NOT NULL,
+        image_filename TEXT,
         user_id INTEGER NOT NULL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -80,9 +81,29 @@ const createEventsTable = async () => {
 
     await db.exec(sql);
     console.log('✅ Events table created or already exists');
+    
+    // Add image_filename column to existing events table if it doesn't exist
+    await addImageColumnIfNotExists();
   } catch (error) {
     console.error('❌ Error creating events table:', error.message);
     throw error;         
+  }
+};
+
+// Add image_filename column to existing events table
+const addImageColumnIfNotExists = async () => {
+  try {
+    // Check if column exists
+    const tableInfo = await db.all("PRAGMA table_info(events)");
+    const hasImageColumn = tableInfo.some(column => column.name === 'image_filename');
+    
+    if (!hasImageColumn) {
+      await db.exec('ALTER TABLE events ADD COLUMN image_filename TEXT');
+      console.log('✅ Added image_filename column to events table');
+    }
+  } catch (error) {
+    console.error('❌ Error adding image_filename column:', error.message);
+    // Don't throw error here as the table might already have the column
   }
 };
 

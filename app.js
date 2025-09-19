@@ -11,6 +11,7 @@ import { initializeDatabase } from './database.js';
 import usersRoutes from './routes/users.js';
 import eventsRoutes from './routes/events.js';
 import registrationsRoutes from './routes/registrations.js';
+import { serveUploads } from './util/upload.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -39,6 +40,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/users', usersRoutes);
 app.use('/events', eventsRoutes);
 app.use('/registrations', registrationsRoutes); // Registration routes mounted at /registrations
+
+// Serve uploaded images
+app.get('/uploads/events/:filename', serveUploads);
 
 // Health check endpoint
 app.get('/', (req, res) => {
