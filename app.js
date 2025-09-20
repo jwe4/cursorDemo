@@ -11,14 +11,35 @@ import { initializeDatabase } from './database.js';
 import usersRoutes from './routes/users.js';
 import eventsRoutes from './routes/events.js';
 import registrationsRoutes from './routes/registrations.js';
-import { serveUploads } from './util/upload.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Security middleware
 app.use(helmet()); // Set security headers
-app.use(cors()); // Enable CORS
+
+// Configure CORS for frontend access
+app.use(cors({
+  origin: [
+    'http://localhost:3000',
+    'http://localhost:3001', 
+    'http://localhost:5173', // Vite default port
+    'http://localhost:8080', // Vue CLI default port
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001',
+    'http://127.0.0.1:5173'
+  ],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true // Allow cookies and credentials
+}));
+
+// Serve static files from public directory
+app.use('/public', express.static('.@public', {
+  maxAge: '1d', // Cache for 1 day
+  etag: true,
+  lastModified: true
+}));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -40,9 +61,6 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/users', usersRoutes);
 app.use('/events', eventsRoutes);
 app.use('/registrations', registrationsRoutes); // Registration routes mounted at /registrations
-
-// Serve uploaded images
-app.get('/public/images/:filename', serveUploads);
 
 // Health check endpoint
 app.get('/', (req, res) => {
